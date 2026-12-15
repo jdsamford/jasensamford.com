@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1b24" />
-  <title>Last Waltz Set List</title>
-  <meta name="description" content="Suggest changes to the running order for the Last Waltz show." />
+  <title>Songs We Know</title>
+  <meta name="description" content="Pick the songs you want to play at the next show." />
   <meta name="robots" content="noindex, nofollow" />
   <link rel="canonical" href="https://jasensamford.com/lastwaltz/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,11 +19,10 @@
   <a href="#main" class="skip-link">Skip to content</a>
   <main id="main">
     <div class="wrap wrap-narrow lw-page">
-      <h1>Last Waltz set list</h1>
+      <h1>Songs we know</h1>
       <p class="lw-intro">
-        Drag the songs into the order you'd like to play them (or use the arrows), add any notes,
-        and send it. Everyone's orders get compared on the <a href="/lastwaltz/results/">results page</a>
-        so we can see what we agree on and what to talk through. You can come back and change yours anytime.
+        Tick every song you'd like to play at the next show. Your picks save as you go,
+        and you can come back and change them anytime. The tally at the bottom shows what the band wants.
       </p>
 
       <form class="contact-form card setlist-gate">
@@ -32,42 +31,44 @@
           <input id="setlist-password" type="password" name="password" autocomplete="current-password" required />
         </div>
         <p class="form-status" role="status" aria-live="polite"></p>
-        <button type="submit" class="btn btn-primary">Open set list</button>
+        <button type="submit" class="btn btn-primary">Open song list</button>
       </form>
 
-      <form class="contact-form card setlist-form" action="https://api.web3forms.com/submit" method="POST" hidden>
-        <input type="hidden" name="access_key" value="8f3cf8ae-2c76-4289-95a8-83445b88ff10" />
-        <input type="hidden" name="subject" value="Last Waltz set list suggestion" />
-        <input type="hidden" name="from_name" value="jasensamford.com" />
-        <input type="hidden" name="Proposed set list" value="" />
-        <input type="hidden" name="Changes" value="" />
-        <input type="checkbox" name="botcheck" class="sr-only" tabindex="-1" aria-hidden="true" />
+      <div class="picks-app" hidden>
+        <p class="picks-show">Picking for: <strong class="picks-show-name"></strong></p>
 
-        <div class="form-field">
-          <label for="setlist-name">Your name</label>
-          <input id="setlist-name" type="text" name="name" autocomplete="name" required />
+        <div class="contact-form card">
+          <div class="form-field">
+            <label for="picks-name">Your name</label>
+            <input id="picks-name" type="text" name="name" autocomplete="name" maxlength="70" />
+          </div>
+          <p class="picks-hint">Enter your name to start ticking songs.</p>
+
+          <fieldset class="picks-fieldset">
+            <legend>Songs I want to play</legend>
+            <ul class="picks-list"></ul>
+          </fieldset>
+
+          <div class="form-field">
+            <label for="picks-notes">Notes <span class="optional">(optional)</span></label>
+            <textarea id="picks-notes" name="notes" rows="3" maxlength="4000" placeholder="Songs we're missing, keys, who sings what..."></textarea>
+          </div>
+
+          <p class="form-status picks-status" role="status" aria-live="polite"></p>
         </div>
 
-        <div class="setlist-toolbar">
-          <p id="setlist-help">Drag the handle, or use the arrows to move a song.</p>
-          <button type="button" class="setlist-reset">Reset to current order</button>
-        </div>
-
-        <ol class="setlist" aria-describedby="setlist-help"></ol>
-
-        <div class="form-field">
-          <label for="setlist-notes">Notes <span class="optional">(optional)</span></label>
-          <textarea id="setlist-notes" name="message" rows="5" placeholder="Why the change? Pacing, key changes, guest logistics, horn breaks..."></textarea>
-        </div>
-
-        <p class="form-status" role="status" aria-live="polite"></p>
-        <button type="submit" class="btn btn-primary">Send suggestion</button>
-      </form>
+        <section class="lw-section" aria-labelledby="picks-tally-heading">
+          <h2 id="picks-tally-heading">What the band wants</h2>
+          <p class="picks-tally-note"></p>
+          <ol class="picks-tally"></ol>
+        </section>
+      </div>
     </div>
   </main>
 
-  <script src="/js/setlist-data.js"></script>
+  <script src="/js/songs.js"></script>
+  <script src="/js/songvote-core.js"></script>
   <script src="/js/lastwaltz.js"></script>
-  <script src="/js/setlist.js"></script>
+  <script src="/js/songpicks.js"></script>
 </body>
 </html>
