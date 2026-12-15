@@ -10,7 +10,7 @@
     "test:structure": "jest --verbose tests/structure.test.js"
   },
   "devDependencies": {
-    "html-validate": "^9.0.0",
+    "html-validate": "^11.28.0",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0"
   }
