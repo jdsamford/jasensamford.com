@@ -369,8 +369,15 @@ describe("Last Waltz band pages", () => {
     expect(html).not.toMatch(/<footer[\s>]/);
   });
 
-  test.each(bandPages)("%s loads the encrypted track list", (file) => {
-    expect(readFile(file)).toMatch(/src="\/js\/setlist-data\.js"/);
+  test("the song list page loads the songs and the picks scripts", () => {
+    const html = readFile("lastwaltz/index.html");
+    expect(html).toMatch(/src="\/js\/songs\.js"/);
+    expect(html).toMatch(/src="\/js\/songvote-core\.js"/);
+    expect(html).toMatch(/src="\/js\/songpicks\.js"/);
+  });
+
+  test("the old results page sends people to the song list", () => {
+    expect(readFile("lastwaltz/results/index.html")).toMatch(/http-equiv="refresh"[^>]*url=\/lastwaltz\//);
   });
 
   test("band pages are not in the sitemap", () => {

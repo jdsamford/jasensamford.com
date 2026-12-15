@@ -2,6 +2,9 @@
 -- The table lives in its own schema, which the Supabase API does not expose.
 -- The page only reaches it through the two functions below, which check the
 -- band password server-side (SHA-256 of the lowercased password).
+-- The song picks page (js/songvote-core.js) reuses these two functions as they are:
+-- a picks row is named "picks:<name>" and its track_order is "show:<id>" then the
+-- ticked titles, so old set-list orders are left alone.
 -- To remove everything after the show:
 --   drop function public.lastwaltz_submit, public.lastwaltz_results; drop schema lastwaltz cascade;
 

@@ -1,90 +1,75 @@
-// Shared by the Last Waltz pages: password gate, decrypting the track list, and Supabase calls
+// Shared by the Last Waltz pages: password gate and Supabase calls
 (function () {
   var STORAGE_KEY = "lastwaltz_pw";
   var API = "https://houpnxqbxgbbspvduwgo.supabase.co/rest/v1/rpc/";
   var API_KEY = "sb_publishable_J7KWBU2dWi8xFgDwVsWwbg_rVQ5a_kG";
   var password = null;
 
-  function fromB64(s) {
-    return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); });
+  function normalize(pw) {
+    return String(pw || "").trim().toLowerCase();
   }
 
-  // The track list is AES-encrypted with a key derived from the password
-  // (see scripts/lastwaltz-data.js), so a wrong password simply fails to decrypt.
-  function unlock(pw) {
-    var blob = window.SETLIST_DATA;
-    var subtle = window.crypto && window.crypto.subtle;
-    if (!blob || !subtle) return Promise.reject(new Error("unsupported"));
-    return subtle
-      .importKey("raw", new TextEncoder().encode(pw.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"])
-      .then(function (base) {
-        return subtle.deriveKey(
-          { name: "PBKDF2", salt: fromB64(blob.salt), iterations: blob.iterations, hash: "SHA-256" },
-          base,
-          { name: "AES-GCM", length: 256 },
-          false,
-          ["decrypt"]
-        );
-      })
-      .then(function (key) {
-        return subtle.decrypt({ name: "AES-GCM", iv: fromB64(blob.iv) }, key, fromB64(blob.data));
-      })
-      .then(function (plain) {
-        return JSON.parse(new TextDecoder().decode(plain));
-      });
-  }
-
-  // Database functions check the same password server-side (scripts/lastwaltz.sql)
-  function rpc(fn, args) {
-    var body = Object.assign({ p_password: password }, args || {});
+  // Database functions check the band password server-side (scripts/lastwaltz.sql).
+  // A failed call rejects with an Error carrying .status and .wrongPassword.
+  function rpc(fn, args, pw) {
+    var body = Object.assign({ p_password: pw === undefined ? password : normalize(pw) }, args || {});
     return fetch(API + fn, {
       method: "POST",
       headers: { apikey: API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }).then(function (r) {
-      if (!r.ok) throw new Error("Request failed (" + r.status + ")");
-      return r.status === 204 ? null : r.json();
+      if (r.ok) return r.status === 204 ? null : r.json();
+      return r.json().catch(function () { return {}; }).then(function (detail) {
+        var err = new Error("Request failed (" + r.status + ")");
+        err.status = r.status;
+        // check_password raises SQLSTATE 28P01, which PostgREST answers with 403
+        err.wrongPassword = r.status === 403 || (detail && detail.code === "28P01");
+        throw err;
+      });
     });
   }
 
-  // Wires a .setlist-gate form; calls onUnlock(tracks) once the password works.
-  // A password that worked before is remembered on this device.
+  // Wires a .setlist-gate form; calls onUnlock(rows) with lastwaltz_results once
+  // the password works. A password that worked before is remembered on this device.
   function gate(onUnlock) {
     var form = document.querySelector(".setlist-gate");
     if (!form) return;
     var status = form.querySelector(".form-status");
+    var button = form.querySelector('button[type="submit"]');
 
-    function show(tracks, pw) {
-      password = pw.trim().toLowerCase();
-      try { localStorage.setItem(STORAGE_KEY, pw); } catch (e) { /* private mode */ }
-      form.hidden = true;
-      onUnlock(tracks);
+    function tryPassword(pw) {
+      return rpc("lastwaltz_results", null, pw).then(function (rows) {
+        password = normalize(pw);
+        try { localStorage.setItem(STORAGE_KEY, pw); } catch (e) { /* private mode */ }
+        form.hidden = true;
+        onUnlock(rows || []);
+      });
+    }
+
+    function fail(err) {
+      status.classList.add("is-error");
+      status.textContent = err && err.wrongPassword
+        ? "That password didn't work."
+        : "Couldn't reach the server. Check your connection and try again.";
+      button.disabled = false;
     }
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var pw = form.elements.namedItem("password").value;
-      var button = form.querySelector('button[type="submit"]');
       button.disabled = true;
       status.classList.remove("is-error");
       status.textContent = "Checking...";
-      unlock(pw)
-        .then(function (tracks) { show(tracks, pw); })
-        .catch(function () {
-          status.classList.add("is-error");
-          status.textContent = "That password didn't work.";
-          button.disabled = false;
-        });
+      tryPassword(form.elements.namedItem("password").value).catch(fail);
     });
 
     var saved = null;
     try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) { /* private mode */ }
     if (saved) {
-      unlock(saved)
-        .then(function (tracks) { show(tracks, saved); })
-        .catch(function () {
+      tryPassword(saved).catch(function (err) {
+        if (err && err.wrongPassword) {
           try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* private mode */ }
-        });
+        }
+      });
     }
   }
 
